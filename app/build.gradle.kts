@@ -15,9 +15,37 @@ android {
         versionName = "1.0.0"
     }
 
+    val debugKeystore = file("${System.getProperty("user.home")}/.android/debug.keystore")
+    signingConfigs {
+        // Local installable release only. This is the standard debug keystore
+        // (store password "android", alias androiddebugkey). It is never committed.
+        create("localDebug") {
+            storeFile = debugKeystore
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            signingConfig = signingConfigs.getByName("localDebug")
+        }
+    }
+
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/*.kotlin_module",
+                "kotlin/**.kotlin_builtins",
+                "DebugProbesKt.bin",
+            )
         }
     }
 

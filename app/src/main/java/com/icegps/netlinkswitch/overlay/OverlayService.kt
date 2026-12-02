@@ -19,6 +19,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.view.ContextThemeWrapper
+import android.view.Display
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -136,11 +137,7 @@ class OverlayService : Service() {
     private fun showOverlay() {
         val app = application as NetLinkApp
         val base = try {
-            if (Build.VERSION.SDK_INT >= 30) {
-                createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
-            } else {
-                this
-            }
+            overlayContext()
         } catch (t: Throwable) {
             Log.w(TAG, "createWindowContext failed", t)
             this
@@ -158,6 +155,22 @@ class OverlayService : Service() {
         window = overlay
         isRunning.set(true)
         observeFold(base)
+    }
+
+    private fun overlayContext(): Context {
+        if (Build.VERSION.SDK_INT < 30) return this
+        val display = getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+            ?: return this
+        val displayContext = createDisplayContext(display)
+        return if (Build.VERSION.SDK_INT >= 31) {
+            displayContext.createWindowContext(
+                display,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                null,
+            )
+        } else {
+            displayContext.createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        }
     }
 
     private fun observeFold(base: Context) {

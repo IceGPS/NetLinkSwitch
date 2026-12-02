@@ -84,15 +84,16 @@
 
 ```bash
 export ANDROID_HOME="$HOME/android-sdk"
-./gradlew :app:testDebugUnitTest :app:assembleDebug
+./gradlew :app:testDebugUnitTest :app:assembleRelease
 ```
 
 - `minSdk` 29，`compileSdk` / `targetSdk` 36（当前稳定版，Android 16）
 - Android Gradle Plugin 9.5.3，Gradle 9.6.0，Kotlin 2.4.21
 - Compose BOM 2026.06.01。2026.12 的 Compose 构件要求 compileSdk 37，而 Android 17 仍是预览，所以钉在能对着 API 36 编译的版本。
-- 调试 APK：`app/build/outputs/apk/debug/app-debug.apk`
+- 发布包开启 R8 与资源压缩：`app/build/outputs/apk/release/app-release.apk`。签名用本机 `~/.android/debug.keystore`（密码 `android`，别名 `androiddebugkey`），密钥库不进仓库。没有这份文件时，先跑一次 debug 构建，Android Gradle Plugin 会生成它。
+- 调试包：`./gradlew :app:assembleDebug`，产物 `app/build/outputs/apk/debug/app-debug.apk`。
 
-单元测试覆盖链路判断、折叠屏上的位置夹紧、以及跳转顺序选择。没有仪器测试，也没有在真机或模拟器上点过界面。
+单元测试覆盖链路判断、折叠屏上的位置夹紧、以及跳转顺序选择。发布包在模拟器上打开过应用、授予悬浮窗、显示浮动按钮，并打开过快捷设置面板。没有在澎湃 OS 或 MIX Fold 4 上点过。
 
 ## 隐私
 

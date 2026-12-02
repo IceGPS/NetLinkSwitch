@@ -5,6 +5,8 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
+import android.view.Display
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ViewConfiguration
@@ -159,21 +161,25 @@ class OverlayWindow(
     }
 
     private fun place() {
-        val area = currentArea() ?: return
-        val key = sizeKey() ?: return
-        val saved = prefs.positionFor(key)
-        val (x, y) = OverlayPlacement.resolve(
-            saved = saved,
-            fraction = prefs.fraction(),
-            area = area,
-            fold = if (saved == null) fold else null,
-            viewW = button.width,
-            viewH = button.height,
-            foldGap = dp(8),
-        )
-        params.x = x
-        params.y = y
-        if (added) wm.updateViewLayout(button, params)
+        try {
+            val area = currentArea() ?: return
+            val key = sizeKey() ?: return
+            val saved = prefs.positionFor(key)
+            val (x, y) = OverlayPlacement.resolve(
+                saved = saved,
+                fraction = prefs.fraction(),
+                area = area,
+                fold = if (saved == null) fold else null,
+                viewW = button.width,
+                viewH = button.height,
+                foldGap = dp(8),
+            )
+            params.x = x
+            params.y = y
+            if (added) wm.updateViewLayout(button, params)
+        } catch (t: RuntimeException) {
+            Log.w(TAG, "Could not place the overlay", t)
+        }
     }
 
     private fun save() {
@@ -217,7 +223,7 @@ class OverlayWindow(
     private fun sizeKey(): String? {
         val (width, height, displayId) = if (Build.VERSION.SDK_INT >= 30) {
             val bounds = wm.currentWindowMetrics.bounds
-            Triple(bounds.width(), bounds.height(), windowContext.display.displayId)
+            Triple(bounds.width(), bounds.height(), displayId())
         } else {
             @Suppress("DEPRECATION")
             val display = wm.defaultDisplay
@@ -235,5 +241,18 @@ class OverlayWindow(
         return if (id > 0) context.resources.getDimensionPixelSize(id) else dp(24)
     }
 
+    private fun displayId(): Int {
+        if (Build.VERSION.SDK_INT < 30) return Display.DEFAULT_DISPLAY
+        return try {
+            windowContext.display.displayId
+        } catch (t: RuntimeException) {
+            Display.DEFAULT_DISPLAY
+        }
+    }
+
     private fun dp(value: Int): Int = (value * context.resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
+
+    private companion object {
+        const val TAG = "NetLinkSwitch"
+    }
 }
